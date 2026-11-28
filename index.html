@@ -209,5 +209,36 @@ html.nthstar-immersive,html.nthstar-immersive body{height:100dvh;overflow:hidden
 })();
 </script>
 
+
+<script>
+/* NTH STAR unified top nav — config + glue to Streak8's EXISTING
+   controls; index.html/public only, zero app-source changes (the Nitton
+   pilot pattern). How to Play clicks the header's own Help button
+   (title="Help", opens the game's Help modal). New game clicks the
+   game's own START HAND button when one is on screen (idle / hand over
+   — it calls the game's startRound), or the continue-offer modal's
+   Give Up button (that modal's own new-hand action); mid-hand there is
+   no restart control in the game itself, so there is nothing to click.
+   Sound: Streak8 has NO sound control anywhere — row omitted, none
+   invented. Theme: ONE fixed look (dark casino felt) — Light renders
+   disabled. Music: none. No leaderboard panel exists (the header trophy
+   is the jackpot readout, not a board): the trophy uses the nav's
+   config slot until the global /leaderboard build lands. */
+window.NTHNav={slug:'streak8',title:'Streak8',mode:'fixed',
+theme:{supported:['dark'],get:function(){return 'dark';},set:null},
+howToPlay:function(){var b=document.querySelector('button[title="Help"]');if(b)b.click();},
+newGame:function(){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){var tx=(bs[i].textContent||'').toUpperCase();if(tx.indexOf('START HAND')!==-1||tx.indexOf('GIVE UP')!==-1){bs[i].click();return;}}},
+fullscreen:function(){var b=document.getElementById('nthstar-fs-btn');if(b)b.click();},
+leaderboard:null
+};
+</script>
+<script src="/nthstar-nav.js"></script>
+<style>
+/* NTH STAR top nav glue (fixed mode): the app root is exactly h-screen,
+   so it shrinks by the 56px bar height and moves below the bar —
+   the Hive Mind shrink pattern. No z-lift needed: Streak8's modals are
+   centred absolute panels (z 60/100) whose tops never reach the bar. */
+html.nthnav-on #root > div{height:calc(100vh - 56px) !important;margin-top:56px;}
+</style>
 </body>
 </html>
