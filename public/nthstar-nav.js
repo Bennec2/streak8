@@ -1,6 +1,7 @@
 /* ============================================================================
  * NTH STAR — Shared Top Nav Module (window.NTHNav)
- * Version 1.0.2 — Top-nav pilots, 2026-11-27 (Option A, approved by Cleveland).
+ * Version 1.0.3 — Top-nav rollout, 2026-12-07 (Option A fix round, approved by Cleveland).
+ * 1.0.3 (fix round, 2026-12-07): rowAction's keepOpen branch now stamps lastToggleAt around its renderMenu() call, mirroring rowToggle, so the outside-click closer's 600ms exemption covers keepOpen action rows too — in 1.0.2 the branch re-rendered the menu but the detached row's still-bubbling click closed it anyway (Kloyde's Pawn range row).
  * 1.0.2 (merge round, 2026-11-27): the Fullscreen menu row now reflects
  * state — it is labelled from fsIsActive() at render time ("Exit
  * fullscreen" while fullscreen/immersive is active, "Fullscreen"
@@ -97,7 +98,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.0.2';
+  var VERSION = '1.0.3';
   var SITE = 'https://nthstargames.com/';
   var LOGO = 'https://nthstargames.com/sticker-logo.svg';
   var cfg = (root && root.NTHNav) || {};
@@ -311,7 +312,7 @@
     r.addEventListener('click', function () {
       if (r.hasAttribute('disabled')) return;
       if (opts.onSelect) opts.onSelect();
-      if (!opts.keepOpen) closeMenu(); else renderMenu();
+      if (!opts.keepOpen) closeMenu(); else { lastToggleAt = Date.now(); renderMenu(); lastToggleAt = Date.now(); }
     });
     return r;
   }
