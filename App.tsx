@@ -171,6 +171,24 @@ const App: React.FC = () => {
     }
   }, [phase]);
 
+  // My Progress: checkpoint the running streak as it grows.
+  useEffect(() => {
+    if (phase !== GamePhase.PLAYING || currentIndex === 0) return;
+    const ns = (window as any).NTHScores;
+    if (ns) ns.checkpoint(currentIndex, { streak: currentIndex });
+  }, [currentIndex, phase]);
+
+  // My Progress: finish exactly once per ended round. The streak is
+  // the score (Best Streak is this game's record): VICTORY clears all
+  // TOTAL_CARDS; GAMEOVER / CASHED_OUT end at the current index.
+  useEffect(() => {
+    if (phase !== GamePhase.GAMEOVER && phase !== GamePhase.VICTORY && phase !== GamePhase.CASHED_OUT) return;
+    const ns = (window as any).NTHScores;
+    if (!ns) return;
+    const streak = phase === GamePhase.VICTORY ? TOTAL_CARDS : currentIndex;
+    ns.finish({ score: streak, outcome: phase === GamePhase.GAMEOVER ? 'loss' : 'completed', stats: { streak } });
+  }, [phase]);
+
   // --- Helpers ---
   const generateRandomJackpot = useCallback(() => {
     const raw = Math.floor(Math.random() * (jackpotRange.max - jackpotRange.min + 1)) + jackpotRange.min;
@@ -200,6 +218,9 @@ const App: React.FC = () => {
     setSubMessage("");
     setFallingCardIndex(null);
     setIsProcessing(false);
+    // My Progress scores wiring (Wave 2): a new round = a new session.
+    const ns = (window as any).NTHScores;
+    if (ns) ns.start('streak8', { mode: 'solo' });
   }, [generateRandomJackpot]);
 
   const changeBaseCard = useCallback(() => {
