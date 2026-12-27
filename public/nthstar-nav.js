@@ -1,6 +1,16 @@
 /* ============================================================================
  * NTH STAR — Shared Top Nav Module (window.NTHNav)
- * Version 1.0.3 — Top-nav rollout, 2026-12-07 (Option A fix round, approved by Cleveland).
+ * Version 1.1.0 — Logo + Membership button, 2026-12-27 (Earl back-link rule:
+ * gold Membership button guest/free, logo only paid members; paid state via
+ * hub GET /api/auth/session isMember, button hidden until confirmed
+ * non-member so members never see a pitch flash). 1.0.5 logo-only, 2026-12-16 (Cleveland: "Just use
+ * the nth star logo as backlink"). Home route is the sticker logo alone
+ * (no arrow, no visible text, no pill background; 'All games' is the
+ * aria-label/title), keeping the 1.0.4 smart destination
+ * (?from=daily or ?mode=daily -> /daily, ?from=detail -> /games/<slug>,
+ * nthstargames.com referrer -> that page, else homepage; never
+ * history.back()). Embedded: host bar is hidden too, not just the nav,
+ * so no brand/settings leftovers show inside the Daily iframe.
  * 1.0.3 (fix round, 2026-12-07): rowAction's keepOpen branch now stamps lastToggleAt around its renderMenu() call, mirroring rowToggle, so the outside-click closer's 600ms exemption covers keepOpen action rows too — in 1.0.2 the branch re-rendered the menu but the detached row's still-bubbling click closed it anyway (Kloyde's Pawn range row).
  * 1.0.2 (merge round, 2026-11-27): the Fullscreen menu row now reflects
  * state — it is labelled from fsIsActive() at render time ("Exit
@@ -98,7 +108,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.0.3';
+  var VERSION = '1.1.0';
   var SITE = 'https://nthstargames.com/';
   var LOGO = 'https://nthstargames.com/sticker-logo.svg';
   var cfg = (root && root.NTHNav) || {};
@@ -115,8 +125,31 @@
     }
   }
   if (isEmbedded()) {
+    try {
+      var hostEl = cfg.hostSelector && doc.querySelector(cfg.hostSelector);
+      if (hostEl) hostEl.style.display = 'none';
+    } catch (e) { /* host cleanup is cosmetic; never fatal */ }
     root.NTHNavAPI = { version: VERSION, embedded: true, setStatus: function () {}, refresh: function () {} };
     return;
+  }
+
+  function destination() {
+    var params = null;
+    try { params = new URLSearchParams(root.location.search); } catch (e) {}
+    if (params) {
+      if (params.get('from') === 'daily' || params.get('mode') === 'daily') return SITE + 'daily';
+      if (params.get('from') === 'detail' && SLUG) return SITE + 'games/' + SLUG;
+    }
+    var ref = '';
+    try { ref = doc.referrer || ''; } catch (e) {}
+    if (ref) {
+      try {
+        var u = new URL(ref);
+        if (u.origin === 'https://nthstargames.com' && /^\/games\/[a-z0-9-]+\/?$/.test(u.pathname)) return u.href;
+        if (u.origin === 'https://nthstargames.com' && u.pathname === '/daily') return SITE + 'daily';
+      } catch (e) {}
+    }
+    return SITE;
   }
 
   var STORE_KEY = 'nthstar_' + SLUG + '_nav_v1';
@@ -154,7 +187,7 @@
   var CSS = [
     '.nthnav-bar{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:10px;background:#1b1f36;color:#eef0f8;padding:6px 10px;position:relative;z-index:2147482500;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;box-sizing:border-box;border-bottom:1px solid #2c3157}',
     '.nthnav-bar.nthnav-fixed{position:fixed;top:0;left:0;right:0}',
-    '.nthnav-home{display:flex;align-items:center;flex:none;min-height:44px}',
+    '.nthnav-home{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:44px;min-width:44px;padding:2px 6px;background:transparent;border:none;text-decoration:none;line-height:1}',
     '.nthnav-home img{height:40px;width:auto;display:block}',
     '.nthnav-title{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#eef0f8}',
     '.nthnav-spacer{flex:1}',
@@ -162,6 +195,8 @@
     '@media (max-width:639px){.nthnav-pill{display:none}}',
     '.nthnav-btn{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #2c3157;background:#232747;color:#fff;font-size:20px;cursor:pointer;padding:0}',
     '.nthnav-btn-gold{color:#ffd23f}',
+    '.nthnav-member{flex:none;display:none;align-items:center;min-height:44px;background:#f5b921;color:#231a00;border:1px solid #f5b921;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;box-sizing:border-box}',
+    '.nthnav-member.nthnav-show{display:inline-flex}',
     '.nthnav-menu{position:absolute;top:calc(100% + 4px);right:8px;width:320px;max-width:calc(100vw - 16px);background:#171a2e;border:1px solid #2c3157;border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.45);color:#eef0f8}',
     '.nthnav-menu h3{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#9aa0c3;padding:8px 10px 4px;margin:0;font-weight:700}',
     '.nthnav-menu h3.nthnav-unique{color:#ffd23f;border-top:1px dashed #2c3157;margin-top:6px;padding-top:12px}',
@@ -242,11 +277,12 @@
     barEl.id = 'nthstar-nav';
 
     var home = el('a', 'nthnav-home');
-    home.href = SITE;
-    home.setAttribute('aria-label', 'NTH STAR — back to the home page');
+    home.href = destination();
+    home.setAttribute('aria-label', 'All games');
+    home.title = 'All games';
     var img = doc.createElement('img');
     img.src = LOGO;
-    img.alt = 'NTH STAR';
+    img.alt = '';
     home.appendChild(img);
     barEl.appendChild(home);
 
@@ -259,6 +295,30 @@
       pill.id = 'nthnav-status';
       barEl.appendChild(pill);
     }
+
+    var mem = el('a', 'nthnav-member', 'Membership');
+    mem.href = SITE + 'membership';
+    mem.id = 'nthnav-membership';
+    barEl.appendChild(mem);
+    // Paid state: nth_session is HttpOnly on .nthstargames.com, so JS
+    // cannot read it. Ask the hub (CORS allows *.nthstargames.com with
+    // credentials). Button stays hidden until the hub confirms guest
+    // (401) or signed-in non-member; paid members and any error/timeout
+    // keep it hidden — never flash a pitch at a member.
+    try {
+      var ctl = root.AbortController ? new root.AbortController() : null;
+      var timer = ctl ? root.setTimeout(function () { ctl.abort(); }, 2500) : null;
+      root.fetch(SITE + 'api/auth/session', { credentials: 'include', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) {
+          if (timer) root.clearTimeout(timer);
+          if (r.status === 401) { mem.classList.add('nthnav-show'); return null; }
+          return r.ok ? r.json() : null;
+        })
+        .then(function (d) {
+          if (d && d.signedIn && !d.isMember) mem.classList.add('nthnav-show');
+        })
+        .catch(function () { /* keep hidden */ });
+    } catch (e) { /* keep hidden */ }
 
     var lb = el('button', 'nthnav-btn nthnav-btn-gold', '\uD83C\uDFC6');
     lb.type = 'button';
