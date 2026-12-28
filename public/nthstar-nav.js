@@ -1,6 +1,13 @@
 /* ============================================================================
  * NTH STAR — Shared Top Nav Module (window.NTHNav)
- * Version 1.1.0 — Logo + Membership button, 2026-12-27 (Earl back-link rule:
+ * Version 1.1.1 — Logo + Membership button, 2026-12-28 (self-heal: SSR
+ * React hydration (Next/TanStack) can wipe the inserted bar, so a
+ * MutationObserver re-inserts it if removed; hub session check retries
+ * instead of one 2.5s attempt, so a slow check no longer hides the
+ * Membership button for the whole load. First shipped to Quadquest,
+ * Reverse Chess, Fifedom, Tazue after BACKLINK-G runner failures;
+ * rolled out to all 26 nav games 2026-12-28 — identical file
+ * everywhere, never diverge). 1.1.0, 2026-12-27 (Earl back-link rule:
  * gold Membership button guest/free, logo only paid members; paid state via
  * hub GET /api/auth/session isMember, button hidden until confirmed
  * non-member so members never see a pitch flash). 1.0.5 logo-only, 2026-12-16 (Cleveland: "Just use
@@ -108,7 +115,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.1.1';
   var SITE = 'https://nthstargames.com/';
   var LOGO = 'https://nthstargames.com/sticker-logo.svg';
   var cfg = (root && root.NTHNav) || {};
@@ -305,20 +312,28 @@
     // credentials). Button stays hidden until the hub confirms guest
     // (401) or signed-in non-member; paid members and any error/timeout
     // keep it hidden — never flash a pitch at a member.
-    try {
-      var ctl = root.AbortController ? new root.AbortController() : null;
-      var timer = ctl ? root.setTimeout(function () { ctl.abort(); }, 2500) : null;
-      root.fetch(SITE + 'api/auth/session', { credentials: 'include', signal: ctl ? ctl.signal : undefined })
-        .then(function (r) {
-          if (timer) root.clearTimeout(timer);
-          if (r.status === 401) { mem.classList.add('nthnav-show'); return null; }
-          return r.ok ? r.json() : null;
-        })
-        .then(function (d) {
-          if (d && d.signedIn && !d.isMember) mem.classList.add('nthnav-show');
-        })
-        .catch(function () { /* keep hidden */ });
-    } catch (e) { /* keep hidden */ }
+    // Retry: one slow/aborted check must not hide the button for the
+    // whole load (Quadquest BACKLINK-G, 2026-12-28). Still fail-closed:
+    // only a confirmed guest (401) or signed-in non-member shows it.
+    (function checkSession(attempt) {
+      try {
+        var ctl = root.AbortController ? new root.AbortController() : null;
+        var timer = ctl ? root.setTimeout(function () { ctl.abort(); }, 4000) : null;
+        root.fetch(SITE + 'api/auth/session', { credentials: 'include', signal: ctl ? ctl.signal : undefined })
+          .then(function (r) {
+            if (timer) root.clearTimeout(timer);
+            if (r.status === 401) { mem.classList.add('nthnav-show'); return null; }
+            return r.ok ? r.json() : null;
+          })
+          .then(function (d) {
+            if (d && d.signedIn && !d.isMember) mem.classList.add('nthnav-show');
+            else if (!d && attempt < 3) root.setTimeout(function () { checkSession(attempt + 1); }, 1500 * attempt);
+          })
+          .catch(function () {
+            if (attempt < 3) root.setTimeout(function () { checkSession(attempt + 1); }, 1500 * attempt);
+          });
+      } catch (e) { /* keep hidden */ }
+    })(1);
 
     var lb = el('button', 'nthnav-btn nthnav-btn-gold', '\uD83C\uDFC6');
     lb.type = 'button';
@@ -474,6 +489,29 @@
       barEl.style.width = '100%';
       doc.body.insertBefore(barEl, doc.body.firstChild);
     }
+
+    // Self-heal: SSR React hydration can wipe unknown body children
+    // (Reverse Chess / Fifedom / Tazue BACKLINK-G, 2026-12-28: nav
+    // file + config deployed, bar absent from rendered DOM). If the
+    // bar is removed, put the same node back; stop watching after
+    // 30s so a game that legitimately removes it later wins.
+    try {
+      if (root.MutationObserver && doc.body) {
+        var healUntil = Date.now() + 30000;
+        var observer = new root.MutationObserver(function () {
+          if (Date.now() > healUntil) { observer.disconnect(); return; }
+          if (barEl && !doc.contains(barEl)) {
+            if (mode === 'host' && cfg.hostSelector) {
+              var hostEl = doc.querySelector(cfg.hostSelector);
+              if (hostEl) { hostEl.appendChild(barEl); return; }
+            }
+            doc.body.insertBefore(barEl, doc.body.firstChild);
+          }
+        });
+        observer.observe(doc.body, { childList: true });
+        root.setTimeout(function () { observer.disconnect(); }, 31000);
+      }
+    } catch (e) { /* self-heal is best-effort */ }
 
     doc.addEventListener('click', function (e) {
       if (!menuOpen || !barEl || barEl.contains(e.target)) return;
