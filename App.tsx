@@ -221,11 +221,12 @@ const App: React.FC = () => {
 
   // Trophy (nav) opens board, paid only. No campaign strip.
   useEffect(() => {
-    if (!isMember) return;
+    // Register before session resolves so an early trophy tap is not lost;
+    // modal itself is paid-only (renders null for non-paid).
     const open = () => setShowBoard(true);
     window.addEventListener('nthstar:open-leaderboard', open);
     return () => window.removeEventListener('nthstar:open-leaderboard', open);
-  }, [isMember]);
+  }, []);
 
   // Campaign finish board: load once when a run ends, after
   // the finish post has had a moment to land. Play again is

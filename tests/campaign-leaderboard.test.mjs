@@ -14,3 +14,4 @@ test('finish no auto mini board, board only via trophy',()=>{assert.ok(!app.incl
 test('prod top nav present and visible',()=>{assert.match(index,/window\.NTHNav=\{slug:'streak8',title:'Streak8',mode:'fixed'/);assert.match(index,/nthstar-nav\.js/);assert.match(index,/\.nthnav-bar\.nthnav-fixed\{display:flex !important;visibility:visible !important/);assert.match(index,/margin-top:56px/);});
 
 test('nav board width, no strip',()=>{assert.match(index,/width:min\(768px/);assert.ok(!board.includes('CampaignStrip'));});
+test('trophy sole entry, early tap not lost, modal paid only',()=>{assert.match(app,/Register before session resolves/);assert.match(board,/export function CampaignBoardModal[\s\S]*?if \(!member\) return null/);assert.ok(!app.includes('CampaignStrip'));});
