@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
 // Campaign leaderboard (Earl final, 2027-01-02): paid members only.
-// Non-paid: no trophy, no board, no rank strip (gold Membership in nav).
+// Non-paid: no trophy, no board. No campaign strip (Earl 2027-01-02) (gold Membership in nav).
 // Score = finished streak 0-8, higher better, best monthly-season counts. Posts on finish via existing NTHScores.
 export interface RankRow { username?: string; displayName?: string; bestScore: number; rank: number; isMe?: boolean }
 export interface RankData { season?: { label: string; caption: string }; signedIn?: boolean; top?: RankRow[]; me?: RankRow | null; above?: RankRow | null; gapAbove?: number | null; totalPlayers?: number }
@@ -29,15 +29,6 @@ export function useCampaign(refreshKey: number) {
   return { member, data, error, retry: load };
 }
 const Badge = () => <span style={{ background: '#f5c542', borderRadius: 999, padding: '3px 7px', fontSize: 10, whiteSpace: 'nowrap', fontWeight: 800 }}>★ CAMPAIGN GAME</span>;
-export function CampaignStrip({ member, data, onOpen }: { member: boolean | null; data: RankData | null; onOpen: () => void }) {
-  if (!member) return null;
-  const me = data?.me, above = data?.above;
-  return <div style={{ background: '#241d16', color: '#fff', borderRadius: 14, padding: '10px 14px', margin: '8px 12px', width: 'min(768px, calc(100% - 24px))', alignSelf: 'center', boxSizing: 'border-box', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
-    <span style={{ fontSize: 12, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><Badge /> <b>{me ? `#${me.rank} · ${data?.season?.label ?? ''} season` : 'Finish a game to join'}</b>
-      {me && <><br /><small>{above ? `${money(data?.gapAbove ?? 0)} behind ${above.username ?? above.displayName ?? 'next player'} · ` : 'You lead · '}your best this month {money(me.bestScore)} (not current streak)</small></>}</span>
-    <button onClick={onOpen} aria-label="Full leaderboard" style={{ background: 'none', border: 0, color: '#f5c542', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>🏆 Board</button>
-  </div>;
-}
 export function CampaignFinish({ member, data, score, prevRank, onPlayAgain, onOpen, error, retry }: any) {
   if (!member) return null;
   const me = data?.me, above = data?.above;

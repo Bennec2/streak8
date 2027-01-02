@@ -230,7 +230,7 @@ theme:{supported:['dark'],get:function(){return 'dark';},set:null},
 howToPlay:function(){var b=document.querySelector('button[title="Help"]');if(b)b.click();},
 newGame:function(){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){var tx=(bs[i].textContent||'').toUpperCase();if(tx.indexOf('START HAND')!==-1||tx.indexOf('GIVE UP')!==-1){bs[i].click();return;}}},
 fullscreen:function(){var b=document.getElementById('nthstar-fs-btn');if(b)b.click();},
-leaderboard:function(){var b=document.querySelector('button[aria-label="Full leaderboard"]');if(b)b.click();}
+leaderboard:function(){window.dispatchEvent(new Event('nthstar:open-leaderboard'));}
 };
 </script>
 <script src="/nthstar-nav.js"></script>

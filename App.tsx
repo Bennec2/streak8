@@ -5,7 +5,7 @@ import PlayingCard from './components/PlayingCard';
 import GameControls from './components/GameControls';
 import RollingNumber from './components/RollingNumber';
 import SplashScreen from './components/SplashScreen';
-import { CampaignStrip, CampaignBoardModal, fetchSession } from './components/CampaignLeaderboard';
+import { CampaignBoardModal, fetchSession } from './components/CampaignLeaderboard';
 import { Coins, Trophy, Info, Sparkles, X, HelpCircle, RotateCcw, Play, AlertTriangle } from 'lucide-react';
 
 // Constants
@@ -204,7 +204,7 @@ const App: React.FC = () => {
     }
   }, [currentIndex, phase]);
 
-  // Campaign rank strip: load once at start.
+  // Campaign board data: load once at start (no strip; trophy opens board).
   useEffect(() => {
     let alive = true;
     fetchSession().then(async (s) => {
@@ -218,6 +218,14 @@ const App: React.FC = () => {
     });
     return () => { alive = false; };
   }, []);
+
+  // Trophy (nav) opens board, paid only. No campaign strip.
+  useEffect(() => {
+    if (!isMember) return;
+    const open = () => setShowBoard(true);
+    window.addEventListener('nthstar:open-leaderboard', open);
+    return () => window.removeEventListener('nthstar:open-leaderboard', open);
+  }, [isMember]);
 
   // Campaign finish board: load once when a run ends, after
   // the finish post has had a moment to land. Play again is
@@ -492,7 +500,6 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      <CampaignStrip member={isMember} data={campaignBoard as any} onOpen={() => setShowBoard(true)} />
       {showBoard && <CampaignBoardModal member={isMember} data={campaignBoard} onClose={() => setShowBoard(false)} />}
 
       {/* Main Game Area */}
