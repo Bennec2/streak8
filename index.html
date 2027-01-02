@@ -112,6 +112,7 @@
         animation-delay: 0.6s; /* Slight delay so user sees the card first */
       }
     </style>
+
   <script type="importmap">
 {
   "imports": {
@@ -122,11 +123,11 @@
   }
 }
 </script>
+  <script type="module" crossorigin src="/assets/index-BYXcE3yb.js"></script>
 </head>
   <body class="bg-slate-900 text-white overflow-x-hidden">
     <div id="root"></div>
     <script src="/nthstar-scores.js"></script>
-    <script type="module" src="/index.tsx"></script>
   <!-- NTH STAR fullscreen + fit (rollout v1): standalone games get a
      fullscreen toggle; while fullscreen (or the immersive fallback is
      active), if the game is taller than the screen it is scaled to fit
@@ -240,6 +241,7 @@ leaderboard:function(){var b=document.querySelector('button[aria-label="Full lea
    the Hive Mind shrink pattern. No z-lift needed: Streak8's modals are
    centred absolute panels (z 60/100) whose tops never reach the bar. */
 html.nthnav-on #root > div{height:calc(100vh - 56px) !important;margin-top:56px;}
+.nthnav-bar.nthnav-fixed{display:flex !important;visibility:visible !important;opacity:1 !important;position:fixed !important;top:0 !important;left:0 !important;right:0 !important;z-index:2147482500 !important;}
 </style>
 </body>
 </html>

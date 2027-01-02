@@ -10,3 +10,5 @@ test('empty states',()=>{assert.match(board,/No scores yet/);assert.match(board,
 test('nav trophy opens board, no toast, strip one line',()=>{assert.match(index,/leaderboard:function\(\)\{var b=document\.querySelector\('button\[aria-label="Full leaderboard"\]'\)/);assert.ok(!index.includes('leaderboard:null'));assert.match(board,/flexWrap: 'nowrap'/);assert.match(board,/Finish a game to join'/);assert.match(app,/MutationObserver/);});
 
 test('finish no auto mini board or Full leaderboard link, board only via trophy/Board',()=>{assert.ok(!app.includes('board.top.map'));assert.ok(!app.includes('🏆 Full leaderboard'));assert.ok(!board.includes('<Rows rows={(data?.top'));assert.match(app,/Score posted/);assert.match(board,/🏆 Board/);});
+
+test('prod top nav present and visible',()=>{assert.match(index,/window\.NTHNav=\{slug:'streak8',title:'Streak8',mode:'fixed'/);assert.match(index,/nthstar-nav\.js/);assert.match(index,/\.nthnav-bar\.nthnav-fixed\{display:flex !important;visibility:visible !important/);assert.match(index,/margin-top:56px/);});
