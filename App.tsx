@@ -5,6 +5,7 @@ import PlayingCard from './components/PlayingCard';
 import GameControls from './components/GameControls';
 import RollingNumber from './components/RollingNumber';
 import SplashScreen from './components/SplashScreen';
+import { CampaignBoardModal, fetchSession } from './components/CampaignLeaderboard';
 import { Coins, Trophy, Info, Sparkles, X, HelpCircle, RotateCcw, Play, AlertTriangle } from 'lucide-react';
 
 // Constants
@@ -53,7 +54,9 @@ const GameMessageModal: React.FC<{
   subMessage?: string;
   board?: CampaignBoard | null;
   prevRank?: number | null;
-}> = ({ message, phase, onContinue, onNewHand, subMessage, board, prevRank }) => {
+  member?: boolean | null;
+  onOpenBoard?: () => void;
+}> = ({ message, phase, onContinue, onNewHand, subMessage, board, prevRank, member, onOpenBoard }) => {
   if (phase === GamePhase.PLAYING || phase === GamePhase.IDLE) return null;
 
   const isContinueOffer = phase === GamePhase.CONTINUE_OFFER;
@@ -126,43 +129,12 @@ const GameMessageModal: React.FC<{
           </div>
         ) : (
              <div className="mt-6 w-full flex flex-col items-center gap-3">
-                {board && (
-                  <div className="w-full rounded-2xl bg-black/50 border border-white/10 p-3 text-left">
-                    <div className="flex justify-between items-baseline mb-2">
-                      <span className="text-[11px] font-black uppercase tracking-widest text-yellow-300">{board.season.label} season</span>
-                      {board.me && prevRank && prevRank !== board.me.rank && (
-                        <span className="text-xs font-bold text-emerald-300">#{prevRank} → #{board.me.rank}</span>
-                      )}
-                    </div>
-                    {board.top.length === 0 && (
-                      <p className="text-xs text-white/60">No ranked runs yet this season — be the first.</p>
-                    )}
-                    {board.top.map((row) => (
-                      <div key={`${row.rank}-${row.username || 'player'}`} className={`flex justify-between py-1 px-2 rounded-lg text-sm ${row.isMe ? 'bg-yellow-500/25 font-black text-yellow-200' : 'text-white/85'}`}>
-                        <span>#{row.rank} {row.username || 'Player'}{row.isMe ? ' (you)' : ''}</span>
-                        <span className="font-mono">{row.bestScore}</span>
-                      </div>
-                    ))}
-                    {board.me && !board.top.some((r) => r.isMe) && (
-                      <div className="flex justify-between py-1 px-2 rounded-lg text-sm bg-yellow-500/25 font-black text-yellow-200 mt-1">
-                        <span>#{board.me.rank} {board.me.username || 'You'} (you)</span>
-                        <span className="font-mono">{board.me.bestScore}</span>
-                      </div>
-                    )}
-                    {board.signedIn && board.me && board.above && (
-                      <p className="text-xs text-white/70 mt-2">Next target: {board.above.username || 'Player'} — {board.gapAbove} more to pass.</p>
-                    )}
-                    {board.signedIn && board.me && !board.above && (
-                      <p className="text-xs text-yellow-200 mt-2">You lead the season.</p>
-                    )}
-                    {!board.signedIn && (
-                      <a href="https://nthstargames.com/join" className="block text-xs font-bold text-yellow-300 underline mt-2">Sign in to claim your rank</a>
-                    )}
-                    <div className="flex gap-4 mt-2 text-xs font-bold">
-                      <a href="https://nthstargames.com/leaderboard" className="text-white/80 underline">Full leaderboard</a>
-                      <a href="https://nthstargames.com/my-progress" className="text-white/80 underline">My Progress</a>
-                    </div>
-                  </div>
+                {member && board?.me && (
+                  <p className="text-sm font-bold text-yellow-200">
+                    Score posted · #{board.me.rank} {board.season.label}
+                    {prevRank && prevRank !== board.me.rank ? ` · #${prevRank} → #${board.me.rank}` : ''}
+                    {board.signedIn && !board.above ? ' · You lead the season' : board.above ? ` · Next target: ${board.above.username || 'Player'}` : ''}
+                  </p>
                 )}
                 <button
                   onClick={onNewHand}
@@ -204,6 +176,8 @@ const App: React.FC = () => {
   const [animateJackpotLabel, setAnimateJackpotLabel] = useState(false);
   const [fallingCardIndex, setFallingCardIndex] = useState<number | null>(null);
   const [campaignBoard, setCampaignBoard] = useState<CampaignBoard | null>(null);
+  const [isMember, setIsMember] = useState<boolean | null>(null);
+  const [showBoard, setShowBoard] = useState(false);
   const prevRankRef = useRef<number | null>(null);
   
   // Jackpot Scaling State
@@ -230,10 +204,14 @@ const App: React.FC = () => {
     }
   }, [currentIndex, phase]);
 
-  // Campaign rank strip: load once at start.
+  // Campaign board data: load once at start (no strip; trophy opens board).
   useEffect(() => {
     let alive = true;
-    fetchCampaignBoard().then((board) => {
+    fetchSession().then(async (s) => {
+      if (!alive) return;
+      setIsMember(s.isMember);
+      if (!s.isMember) { const hide=()=>document.querySelectorAll('button[aria-label="Leaderboard"]').forEach(b => { (b as HTMLElement).style.display = 'none'; }); hide(); new MutationObserver(hide).observe(document.body,{childList:true,subtree:true}); return; }
+      const board = await fetchCampaignBoard();
       if (!alive || !board) return;
       setCampaignBoard(board);
       prevRankRef.current = board.me ? board.me.rank : null;
@@ -241,10 +219,20 @@ const App: React.FC = () => {
     return () => { alive = false; };
   }, []);
 
+  // Trophy (nav) opens board, paid only. No campaign strip.
+  useEffect(() => {
+    // Register before session resolves so an early trophy tap is not lost;
+    // modal itself is paid-only (renders null for non-paid).
+    const open = () => setShowBoard(true);
+    window.addEventListener('nthstar:open-leaderboard', open);
+    return () => window.removeEventListener('nthstar:open-leaderboard', open);
+  }, []);
+
   // Campaign finish board: load once when a run ends, after
   // the finish post has had a moment to land. Play again is
   // the player's tap now — no auto-reset past the board.
   useEffect(() => {
+    if (!isMember) return;
     if (phase !== GamePhase.GAMEOVER && phase !== GamePhase.VICTORY && phase !== GamePhase.CASHED_OUT) return;
     let alive = true;
     const timer = setTimeout(() => {
@@ -253,7 +241,7 @@ const App: React.FC = () => {
       });
     }, 1500);
     return () => { alive = false; clearTimeout(timer); };
-  }, [phase]);
+  }, [phase, isMember]);
 
   // My Progress: checkpoint the running streak as it grows.
   useEffect(() => {
@@ -461,7 +449,7 @@ const App: React.FC = () => {
       : null;
 
   return (
-    <div className="h-screen bg-felt bg-cover flex flex-col items-center py-4 px-2 text-white font-sans overflow-hidden relative">
+    <div className="h-[100dvh] bg-felt bg-cover flex flex-col items-center py-4 px-2 text-white font-sans overflow-hidden relative">
       
       {/* Splash Screen */}
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
@@ -475,6 +463,8 @@ const App: React.FC = () => {
          onNewHand={startRound}
          board={campaignBoard}
          prevRank={prevRankRef.current}
+         member={isMember}
+         onOpenBoard={() => setShowBoard(true)}
       />
 
       {/* Header / Stats */}
@@ -503,7 +493,7 @@ const App: React.FC = () => {
 
             <button 
                 onClick={() => setShowHelp(true)}
-                className="p-2 text-slate-400 hover:text-white transition-colors"
+                className="hidden" aria-hidden="true" tabIndex={-1}
                 title="Help"
             >
                 <HelpCircle className="w-6 h-6" />
@@ -511,25 +501,7 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Campaign rank strip */}
-      {campaignBoard && (
-        <div className="w-full max-w-4xl px-2 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-full bg-black/45 border border-yellow-500/30 px-4 py-1.5 text-xs font-bold">
-            <span className="text-yellow-300 uppercase tracking-widest">{campaignBoard.season.label} season</span>
-            {campaignBoard.signedIn && campaignBoard.me ? (
-              <span className="text-white/90">
-                You're #{campaignBoard.me.rank} · best streak {campaignBoard.me.bestScore}
-                {campaignBoard.above ? ` · ${campaignBoard.gapAbove} behind ${campaignBoard.above.username || 'the player above'}` : ' · you lead'}
-              </span>
-            ) : campaignBoard.signedIn ? (
-              <span className="text-white/90">Finish a run to join the season board</span>
-            ) : (
-              <a href="https://nthstargames.com/join" className="text-yellow-200 underline">Sign in to claim your rank</a>
-            )}
-            <a href="https://nthstargames.com/leaderboard" className="text-white/70 underline">Full leaderboard</a>
-          </div>
-        </div>
-      )}
+      {showBoard && <CampaignBoardModal member={isMember} data={campaignBoard} onClose={() => setShowBoard(false)} />}
 
       {/* Main Game Area */}
       <main className="flex-1 w-full max-w-4xl flex flex-col items-center justify-start gap-2 relative z-0 min-h-0 overflow-hidden">
@@ -647,7 +619,8 @@ const App: React.FC = () => {
 
       </main>
 
-      {/* Controls Container */}
+      {/* Controls Container — always accessible above overlays/toasts */}
+      <div className="relative z-40 shrink-0 w-full pointer-events-auto" style={{paddingBottom:'env(safe-area-inset-bottom)'}}>
       <GameControls 
           phase={phase}
           onGuess={handleGuess}
@@ -663,6 +636,7 @@ const App: React.FC = () => {
           disableHigher={currentCard?.rank === 'A'}
           disableLower={currentCard?.rank === '2'}
       />
+      </div>
 
       {/* Help Modal */}
       {showHelp && (
