@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert'; import fs from 'node:fs';
+const app=fs.readFileSync(new URL('../App.tsx',import.meta.url),'utf8');
+const board=fs.readFileSync(new URL('../components/CampaignLeaderboard.tsx',import.meta.url),'utf8');
+test('paid only, no trophy non-paid',()=>{assert.match(board,/paid members only/);assert.match(app,/aria-label="Leaderboard"/);assert.match(board,/if \(!member\) return null/);});
+test('final board tabs grouped default monthly everyone',()=>{for(const x of ['Everyone','Friends','All-time','Monthly','Weekly','CAMPAIGN GAME','⭐ (YOU)','best this month'])assert.ok(board.includes(x)||app.includes(x),x);assert.match(board,/useState<'everyone' \| 'friends'>\('everyone'\)/);assert.match(board,/useState<'all' \| 'monthly' \| 'weekly'>\('monthly'\)/);});
+test('streak8 endpoint period scope, no My Progress link, finish posts preserved',()=>{assert.match(board,/game=streak8&period=/);assert.ok(!app.includes('my-progress'));assert.match(app,/ns\.finish\(\{ score: streak/);});
+test('empty states',()=>{assert.match(board,/No scores yet/);assert.match(board,/Add friends/);assert.match(board,/You lead/);});
