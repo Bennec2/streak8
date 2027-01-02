@@ -28,14 +28,14 @@ export function useCampaign(refreshKey: number) {
   useEffect(() => { load(); }, [load, refreshKey]);
   return { member, data, error, retry: load };
 }
-const Badge = () => <span style={{ background: '#f5c542', borderRadius: 999, padding: '3px 9px', fontSize: 11, fontWeight: 800 }}>★ CAMPAIGN GAME</span>;
+const Badge = () => <span style={{ background: '#f5c542', borderRadius: 999, padding: '3px 7px', fontSize: 10, whiteSpace: 'nowrap', fontWeight: 800 }}>★ CAMPAIGN GAME</span>;
 export function CampaignStrip({ member, data, onOpen }: { member: boolean | null; data: RankData | null; onOpen: () => void }) {
   if (!member) return null;
   const me = data?.me, above = data?.above;
-  return <div style={{ background: '#241d16', color: '#fff', borderRadius: 14, padding: '10px 14px', margin: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-    <span style={{ fontSize: 13 }}><Badge /> <b>{me ? `#${me.rank} · ${data?.season?.label ?? ''} season` : 'Finish a game to join the board'}</b>
+  return <div style={{ background: '#241d16', color: '#fff', borderRadius: 14, padding: '10px 14px', margin: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+    <span style={{ fontSize: 12, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><Badge /> <b>{me ? `#${me.rank} · ${data?.season?.label ?? ''} season` : 'Finish a game to join'}</b>
       {me && <><br /><small>{above ? `${money(data?.gapAbove ?? 0)} behind ${above.username ?? above.displayName ?? 'next player'} · ` : 'You lead · '}your best this month {money(me.bestScore)} (not current streak)</small></>}</span>
-    <button onClick={onOpen} aria-label="Full leaderboard" style={{ background: 'none', border: 0, color: '#f5c542', fontWeight: 800, cursor: 'pointer' }}>🏆 Board</button>
+    <button onClick={onOpen} aria-label="Full leaderboard" style={{ background: 'none', border: 0, color: '#f5c542', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>🏆 Board</button>
   </div>;
 }
 export function CampaignFinish({ member, data, score, prevRank, onPlayAgain, onOpen, error, retry }: any) {
@@ -48,7 +48,7 @@ export function CampaignFinish({ member, data, score, prevRank, onPlayAgain, onO
     {error ? <><p style={{ fontWeight: 700 }}>Posting failed — your score is kept.</p>
       <button onClick={retry} style={{ width: '100%', padding: 12, border: 0, borderRadius: 12, background: '#241d16', color: '#fff', fontWeight: 800 }}>Retry posting</button></>
     : <><p style={{ margin: '10px 0' }}>Streak <b>{money(score)}</b> posted{me ? <> · <b>#{me.rank}</b>{moved > 0 ? ` ▲${moved}` : moved < 0 ? ` ▼${-moved}` : ''}</> : ''}<br />
-      <small>{bestStands ? `Best this month stands: ${money(me.bestScore)}` : above ? `Next target: beat ${above.username ?? above.displayName}'s ${money(above.bestScore)}` : me ? 'You lead the board' : 'Finish a game to join the board'}</small></p>
+      <small>{bestStands ? `Best this month stands: ${money(me.bestScore)}` : above ? `Next target: beat ${above.username ?? above.displayName}'s ${money(above.bestScore)}` : me ? 'You lead the board' : 'Finish a game to join'}</small></p>
       <Rows rows={(data?.top ?? []).slice(0, 5)} me={me} />
       <button onClick={onPlayAgain} style={{ width: '100%', padding: 13, border: 0, borderRadius: 12, background: '#2e7d32', color: '#fff', fontWeight: 800, marginTop: 10 }}>▶ Play again</button>
       <button onClick={onOpen} style={{ width: '100%', padding: 12, border: 0, borderRadius: 12, background: '#efe9df', fontWeight: 800, marginTop: 8 }}>🏆 Full leaderboard</button></>}

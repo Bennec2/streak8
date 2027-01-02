@@ -235,7 +235,7 @@ const App: React.FC = () => {
     fetchSession().then(async (s) => {
       if (!alive) return;
       setIsMember(s.isMember);
-      if (!s.isMember) { document.querySelectorAll('button[aria-label="Leaderboard"]').forEach(b => { (b as HTMLElement).style.display = 'none'; }); return; }
+      if (!s.isMember) { const hide=()=>document.querySelectorAll('button[aria-label="Leaderboard"]').forEach(b => { (b as HTMLElement).style.display = 'none'; }); hide(); new MutationObserver(hide).observe(document.body,{childList:true,subtree:true}); return; }
       const board = await fetchCampaignBoard();
       if (!alive || !board) return;
       setCampaignBoard(board);
