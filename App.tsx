@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Card, GamePhase, GameState, Guess } from './types';
 import { createDeck, formatCurrency } from './utils/gameUtils';
 import PlayingCard from './components/PlayingCard';
@@ -14,6 +14,33 @@ const INITIAL_MAX_JACKPOT = 10000;
 const SWAP_COST = 100;
 const STORAGE_KEY = 'hl_jackpot_balance';
 
+// Campaign leaderboard (Earl, 2027-01-01): Streak8 is a
+// campaign game — solo play, leaderboard ranking makes it
+// group play. No mode card: straight into play, rank strip
+// in game, every finished signed-in run posts, best streak
+// counts for the monthly season. Rank loads once at start
+// and once at finish; no polling.
+type CampaignRow = { rank: number; username: string | null; bestScore: number; isMe: boolean };
+type CampaignBoard = {
+  season: { label: string; caption: string };
+  signedIn: boolean;
+  top: CampaignRow[];
+  me: CampaignRow | null;
+  above: CampaignRow | null;
+  gapAbove: number | null;
+  totalPlayers: number;
+};
+const CAMPAIGN_RANK_URL = 'https://nthstargames.com/api/campaign/rank?game=streak8';
+async function fetchCampaignBoard(): Promise<CampaignBoard | null> {
+  try {
+    const res = await fetch(CAMPAIGN_RANK_URL, { credentials: 'include', cache: 'no-store' });
+    if (!res.ok) return null;
+    return (await res.json()) as CampaignBoard;
+  } catch {
+    return null;
+  }
+}
+
 // Helper to ensure numbers are always in 100s
 const roundTo100 = (num: number) => Math.floor(num / 100) * 100;
 
@@ -24,7 +51,9 @@ const GameMessageModal: React.FC<{
   onContinue: () => void; 
   onNewHand: () => void;
   subMessage?: string;
-}> = ({ message, phase, onContinue, onNewHand, subMessage }) => {
+  board?: CampaignBoard | null;
+  prevRank?: number | null;
+}> = ({ message, phase, onContinue, onNewHand, subMessage, board, prevRank }) => {
   if (phase === GamePhase.PLAYING || phase === GamePhase.IDLE) return null;
 
   const isContinueOffer = phase === GamePhase.CONTINUE_OFFER;
@@ -57,7 +86,7 @@ const GameMessageModal: React.FC<{
   return (
     <div className="absolute inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-500">
       <div className={`
-        relative w-full max-w-sm p-10 rounded-[3rem] flex flex-col items-center text-center
+        relative w-full max-w-sm max-h-[92dvh] overflow-y-auto p-6 rounded-[2rem] flex flex-col items-center text-center
         bg-transparent
         ${neonClass}
         shadow-[inset_0_0_60px_rgba(0,0,0,1)]
@@ -96,13 +125,51 @@ const GameMessageModal: React.FC<{
              </button>
           </div>
         ) : (
-             <div className="mt-10 flex flex-col items-center gap-3">
-                <div className="text-xs text-white/30 uppercase tracking-[0.3em] font-bold">Next Hand Starting</div>
-                <div className="flex gap-3">
-                   <div className="w-2 h-2 bg-white/40 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-                   <div className="w-2 h-2 bg-white/40 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-                   <div className="w-2 h-2 bg-white/40 rounded-full animate-bounce"></div>
-                </div>
+             <div className="mt-6 w-full flex flex-col items-center gap-3">
+                {board && (
+                  <div className="w-full rounded-2xl bg-black/50 border border-white/10 p-3 text-left">
+                    <div className="flex justify-between items-baseline mb-2">
+                      <span className="text-[11px] font-black uppercase tracking-widest text-yellow-300">{board.season.label} season</span>
+                      {board.me && prevRank && prevRank !== board.me.rank && (
+                        <span className="text-xs font-bold text-emerald-300">#{prevRank} → #{board.me.rank}</span>
+                      )}
+                    </div>
+                    {board.top.length === 0 && (
+                      <p className="text-xs text-white/60">No ranked runs yet this season — be the first.</p>
+                    )}
+                    {board.top.map((row) => (
+                      <div key={`${row.rank}-${row.username || 'player'}`} className={`flex justify-between py-1 px-2 rounded-lg text-sm ${row.isMe ? 'bg-yellow-500/25 font-black text-yellow-200' : 'text-white/85'}`}>
+                        <span>#{row.rank} {row.username || 'Player'}{row.isMe ? ' (you)' : ''}</span>
+                        <span className="font-mono">{row.bestScore}</span>
+                      </div>
+                    ))}
+                    {board.me && !board.top.some((r) => r.isMe) && (
+                      <div className="flex justify-between py-1 px-2 rounded-lg text-sm bg-yellow-500/25 font-black text-yellow-200 mt-1">
+                        <span>#{board.me.rank} {board.me.username || 'You'} (you)</span>
+                        <span className="font-mono">{board.me.bestScore}</span>
+                      </div>
+                    )}
+                    {board.signedIn && board.me && board.above && (
+                      <p className="text-xs text-white/70 mt-2">Next target: {board.above.username || 'Player'} — {board.gapAbove} more to pass.</p>
+                    )}
+                    {board.signedIn && board.me && !board.above && (
+                      <p className="text-xs text-yellow-200 mt-2">You lead the season.</p>
+                    )}
+                    {!board.signedIn && (
+                      <a href="https://nthstargames.com/join" className="block text-xs font-bold text-yellow-300 underline mt-2">Sign in to claim your rank</a>
+                    )}
+                    <div className="flex gap-4 mt-2 text-xs font-bold">
+                      <a href="https://nthstargames.com/leaderboard" className="text-white/80 underline">Full leaderboard</a>
+                      <a href="https://nthstargames.com/my-progress" className="text-white/80 underline">My Progress</a>
+                    </div>
+                  </div>
+                )}
+                <button
+                  onClick={onNewHand}
+                  className="w-full py-4 rounded-2xl font-black text-black bg-yellow-400 active:scale-95 transition-all uppercase tracking-wider text-sm flex items-center justify-center gap-2"
+                >
+                  <Play className="w-4 h-4" /> Play again
+                </button>
              </div>
         )}
       </div>
@@ -136,6 +203,8 @@ const App: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [animateJackpotLabel, setAnimateJackpotLabel] = useState(false);
   const [fallingCardIndex, setFallingCardIndex] = useState<number | null>(null);
+  const [campaignBoard, setCampaignBoard] = useState<CampaignBoard | null>(null);
+  const prevRankRef = useRef<number | null>(null);
   
   // Jackpot Scaling State
   const [jackpotRange, setJackpotRange] = useState({ min: INITIAL_MIN_JACKPOT, max: INITIAL_MAX_JACKPOT });
@@ -161,14 +230,29 @@ const App: React.FC = () => {
     }
   }, [currentIndex, phase]);
 
-  // Auto-reset Effect for outcomes
+  // Campaign rank strip: load once at start.
   useEffect(() => {
-    if (phase === GamePhase.GAMEOVER || phase === GamePhase.VICTORY || phase === GamePhase.CASHED_OUT) {
-      const timer = setTimeout(() => {
-        startRound();
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
+    let alive = true;
+    fetchCampaignBoard().then((board) => {
+      if (!alive || !board) return;
+      setCampaignBoard(board);
+      prevRankRef.current = board.me ? board.me.rank : null;
+    });
+    return () => { alive = false; };
+  }, []);
+
+  // Campaign finish board: load once when a run ends, after
+  // the finish post has had a moment to land. Play again is
+  // the player's tap now — no auto-reset past the board.
+  useEffect(() => {
+    if (phase !== GamePhase.GAMEOVER && phase !== GamePhase.VICTORY && phase !== GamePhase.CASHED_OUT) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      fetchCampaignBoard().then((board) => {
+        if (alive && board) setCampaignBoard(board);
+      });
+    }, 1500);
+    return () => { alive = false; clearTimeout(timer); };
   }, [phase]);
 
   // My Progress: checkpoint the running streak as it grows.
@@ -218,10 +302,11 @@ const App: React.FC = () => {
     setSubMessage("");
     setFallingCardIndex(null);
     setIsProcessing(false);
+    prevRankRef.current = campaignBoard && campaignBoard.me ? campaignBoard.me.rank : prevRankRef.current;
     // My Progress scores wiring (Wave 2): a new round = a new session.
     const ns = (window as any).NTHScores;
     if (ns) ns.start('streak8', { mode: 'solo' });
-  }, [generateRandomJackpot]);
+  }, [generateRandomJackpot, campaignBoard]);
 
   const changeBaseCard = useCallback(() => {
     if (balance < SWAP_COST || phase !== GamePhase.PLAYING || currentIndex !== 0 || isProcessing) return;
@@ -386,8 +471,10 @@ const App: React.FC = () => {
          message={message} 
          subMessage={subMessage}
          phase={phase} 
-         onContinue={handleContinue} 
-         onNewHand={startRound} 
+         onContinue={handleContinue}
+         onNewHand={startRound}
+         board={campaignBoard}
+         prevRank={prevRankRef.current}
       />
 
       {/* Header / Stats */}
@@ -423,6 +510,26 @@ const App: React.FC = () => {
             </button>
         </div>
       </header>
+
+      {/* Campaign rank strip */}
+      {campaignBoard && (
+        <div className="w-full max-w-4xl px-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-full bg-black/45 border border-yellow-500/30 px-4 py-1.5 text-xs font-bold">
+            <span className="text-yellow-300 uppercase tracking-widest">{campaignBoard.season.label} season</span>
+            {campaignBoard.signedIn && campaignBoard.me ? (
+              <span className="text-white/90">
+                You're #{campaignBoard.me.rank} · best streak {campaignBoard.me.bestScore}
+                {campaignBoard.above ? ` · ${campaignBoard.gapAbove} behind ${campaignBoard.above.username || 'the player above'}` : ' · you lead'}
+              </span>
+            ) : campaignBoard.signedIn ? (
+              <span className="text-white/90">Finish a run to join the season board</span>
+            ) : (
+              <a href="https://nthstargames.com/join" className="text-yellow-200 underline">Sign in to claim your rank</a>
+            )}
+            <a href="https://nthstargames.com/leaderboard" className="text-white/70 underline">Full leaderboard</a>
+          </div>
+        </div>
+      )}
 
       {/* Main Game Area */}
       <main className="flex-1 w-full max-w-4xl flex flex-col items-center justify-start gap-2 relative z-0 min-h-0 overflow-hidden">
