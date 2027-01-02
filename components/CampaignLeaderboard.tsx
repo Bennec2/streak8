@@ -32,7 +32,7 @@ const Badge = () => <span style={{ background: '#f5c542', borderRadius: 999, pad
 export function CampaignStrip({ member, data, onOpen }: { member: boolean | null; data: RankData | null; onOpen: () => void }) {
   if (!member) return null;
   const me = data?.me, above = data?.above;
-  return <div style={{ background: '#241d16', color: '#fff', borderRadius: 14, padding: '10px 14px', margin: '8px 12px', width: 'calc(100% - 24px)', alignSelf: 'stretch', boxSizing: 'border-box', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+  return <div style={{ background: '#241d16', color: '#fff', borderRadius: 14, padding: '10px 14px', margin: '8px 12px', width: 'min(768px, calc(100% - 24px))', alignSelf: 'center', boxSizing: 'border-box', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
     <span style={{ fontSize: 12, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><Badge /> <b>{me ? `#${me.rank} · ${data?.season?.label ?? ''} season` : 'Finish a game to join'}</b>
       {me && <><br /><small>{above ? `${money(data?.gapAbove ?? 0)} behind ${above.username ?? above.displayName ?? 'next player'} · ` : 'You lead · '}your best this month {money(me.bestScore)} (not current streak)</small></>}</span>
     <button onClick={onOpen} aria-label="Full leaderboard" style={{ background: 'none', border: 0, color: '#f5c542', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>🏆 Board</button>
