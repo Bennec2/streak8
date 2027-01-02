@@ -11,7 +11,9 @@ test('nav trophy opens board via event, no toast, no campaign strip',()=>{assert
 
 test('finish no auto mini board, board only via trophy',()=>{assert.ok(!app.includes('board.top.map'));assert.ok(!app.includes('🏆 Full leaderboard'));assert.ok(!board.includes('<Rows rows={(data?.top'));assert.match(app,/Score posted/);});
 
-test('prod top nav present and visible',()=>{assert.match(index,/window\.NTHNav=\{slug:'streak8',title:'Streak8',mode:'fixed'/);assert.match(index,/nthstar-nav\.js/);assert.match(index,/\.nthnav-bar\.nthnav-fixed\{display:flex !important;visibility:visible !important/);assert.match(index,/margin-top:56px/);});
+test('prod top nav present and visible',()=>{assert.match(index,/window\.NTHNav=\{slug:'streak8',title:'',mode:'fixed'/);assert.match(index,/nthstar-nav\.js/);assert.match(index,/\.nthnav-bar\.nthnav-fixed\{display:flex !important;visibility:visible !important/);assert.match(index,/margin-top:56px/);});
 
 test('nav board width, no strip',()=>{assert.match(index,/width:min\(768px/);assert.ok(!board.includes('CampaignStrip'));});
 test('trophy sole entry, early tap not lost, modal paid only',()=>{assert.match(app,/Register before session resolves/);assert.match(board,/export function CampaignBoardModal[\s\S]*?if \(!member\) return null/);assert.ok(!app.includes('CampaignStrip'));});
+
+test('help in nav menu only, logo-only nav, bottom controls accessible',()=>{assert.match(index,/title:''/);assert.match(index,/howToPlay:function/);assert.match(app,/title="Help"/);assert.match(app,/className="hidden" aria-hidden/);assert.ok(!app.includes('HelpCircle className="w-6 h-6" />\n            </button>\n        </div>\n      </header>')||app.includes('hidden'));assert.match(app,/z-40 shrink-0 w-full pointer-events-auto/);assert.match(app,/safe-area-inset-bottom/);assert.match(app,/h-\[100dvh\]/);assert.match(index,/bottom:calc\(118px/);});

@@ -133,7 +133,7 @@
      instead of scrolling. Normal play is untouched. Embedded play is
      left to the host page. -->
 <style>
-#nthstar-fs-btn{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,24,40,.72);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;padding:0}
+#nthstar-fs-btn{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));z-index:2147483000;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,24,40,.72);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;padding:0}
 #nthstar-fs-btn:active{transform:scale(.94)}
 html.nthstar-immersive,html.nthstar-immersive body{height:100dvh;overflow:hidden}
 </style>
@@ -225,7 +225,7 @@ html.nthstar-immersive,html.nthstar-immersive body{height:100dvh;overflow:hidden
    disabled. Music: none. No leaderboard panel exists (the header trophy
    is the jackpot readout, not a board): the trophy uses the nav's
    config slot until the global /leaderboard build lands. */
-window.NTHNav={slug:'streak8',title:'Streak8',mode:'fixed',
+window.NTHNav={slug:'streak8',title:'',mode:'fixed',
 theme:{supported:['dark'],get:function(){return 'dark';},set:null},
 howToPlay:function(){var b=document.querySelector('button[title="Help"]');if(b)b.click();},
 newGame:function(){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){var tx=(bs[i].textContent||'').toUpperCase();if(tx.indexOf('START HAND')!==-1||tx.indexOf('GIVE UP')!==-1){bs[i].click();return;}}},

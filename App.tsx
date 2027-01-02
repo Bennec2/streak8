@@ -449,7 +449,7 @@ const App: React.FC = () => {
       : null;
 
   return (
-    <div className="h-screen bg-felt bg-cover flex flex-col items-center py-4 px-2 text-white font-sans overflow-hidden relative">
+    <div className="h-[100dvh] bg-felt bg-cover flex flex-col items-center py-4 px-2 text-white font-sans overflow-hidden relative">
       
       {/* Splash Screen */}
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
@@ -493,7 +493,7 @@ const App: React.FC = () => {
 
             <button 
                 onClick={() => setShowHelp(true)}
-                className="p-2 text-slate-400 hover:text-white transition-colors"
+                className="hidden" aria-hidden="true" tabIndex={-1}
                 title="Help"
             >
                 <HelpCircle className="w-6 h-6" />
@@ -619,7 +619,8 @@ const App: React.FC = () => {
 
       </main>
 
-      {/* Controls Container */}
+      {/* Controls Container — always accessible above overlays/toasts */}
+      <div className="relative z-40 shrink-0 w-full pointer-events-auto" style={{paddingBottom:'env(safe-area-inset-bottom)'}}>
       <GameControls 
           phase={phase}
           onGuess={handleGuess}
@@ -635,6 +636,7 @@ const App: React.FC = () => {
           disableHigher={currentCard?.rank === 'A'}
           disableLower={currentCard?.rank === '2'}
       />
+      </div>
 
       {/* Help Modal */}
       {showHelp && (
