@@ -49,9 +49,8 @@ export function CampaignFinish({ member, data, score, prevRank, onPlayAgain, onO
       <button onClick={retry} style={{ width: '100%', padding: 12, border: 0, borderRadius: 12, background: '#241d16', color: '#fff', fontWeight: 800 }}>Retry posting</button></>
     : <><p style={{ margin: '10px 0' }}>Streak <b>{money(score)}</b> posted{me ? <> · <b>#{me.rank}</b>{moved > 0 ? ` ▲${moved}` : moved < 0 ? ` ▼${-moved}` : ''}</> : ''}<br />
       <small>{bestStands ? `Best this month stands: ${money(me.bestScore)}` : above ? `Next target: beat ${above.username ?? above.displayName}'s ${money(above.bestScore)}` : me ? 'You lead the board' : 'Finish a game to join'}</small></p>
-      <Rows rows={(data?.top ?? []).slice(0, 5)} me={me} />
       <button onClick={onPlayAgain} style={{ width: '100%', padding: 13, border: 0, borderRadius: 12, background: '#2e7d32', color: '#fff', fontWeight: 800, marginTop: 10 }}>▶ Play again</button>
-      <button onClick={onOpen} style={{ width: '100%', padding: 12, border: 0, borderRadius: 12, background: '#efe9df', fontWeight: 800, marginTop: 8 }}>🏆 Full leaderboard</button></>}
+</>}
   </div>;
 }
 function Rows({ rows, me }: { rows: RankRow[]; me?: RankRow | null }) {

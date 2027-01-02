@@ -129,37 +129,12 @@ const GameMessageModal: React.FC<{
           </div>
         ) : (
              <div className="mt-6 w-full flex flex-col items-center gap-3">
-                {member && board && (
-                  <div className="w-full rounded-2xl bg-black/50 border border-white/10 p-3 text-left">
-                    <div className="flex justify-between items-baseline mb-2">
-                      <span className="text-[11px] font-black uppercase tracking-widest text-yellow-300">{board.season.label} season</span>
-                      {board.me && prevRank && prevRank !== board.me.rank && (
-                        <span className="text-xs font-bold text-emerald-300">#{prevRank} → #{board.me.rank}</span>
-                      )}
-                    </div>
-                    {board.top.length === 0 && (
-                      <p className="text-xs text-white/60">No scores yet — finish a game and you'll be #1.</p>
-                    )}
-                    {board.top.map((row) => (
-                      <div key={`${row.rank}-${row.username || 'player'}`} className={`flex justify-between py-1 px-2 rounded-lg text-sm ${row.isMe ? 'bg-gradient-to-r from-[#f5c542] to-[#ffe08a] border-[3px] border-[#b96b23] font-black text-black text-base' : 'text-white/85'}`}>
-                        <span>#{row.rank} {row.username || 'Player'}{row.isMe ? ' ⭐ (YOU)' : ''}</span>
-                        <span className="font-mono">{row.bestScore}</span>
-                      </div>
-                    ))}
-                    {board.me && !board.top.some((r) => r.isMe) && (
-                      <div className="flex justify-between py-1 px-2 rounded-lg text-base bg-gradient-to-r from-[#f5c542] to-[#ffe08a] border-[3px] border-[#b96b23] font-black text-black mt-1">
-                        <span>#{board.me.rank} {board.me.username || 'You'} ⭐ (YOU)</span>
-                        <span className="font-mono">{board.me.bestScore}</span>
-                      </div>
-                    )}
-                    {board.signedIn && board.me && board.above && (
-                      <p className="text-xs text-white/70 mt-2">Next target: {board.above.username || 'Player'} — {board.gapAbove} more to pass.</p>
-                    )}
-                    {board.signedIn && board.me && !board.above && (
-                      <p className="text-xs text-yellow-200 mt-2">You lead the season.</p>
-                    )}
-                                        <button onClick={onOpenBoard} className="mt-2 text-xs font-bold text-yellow-300 underline">🏆 Full leaderboard</button>
-                  </div>
+                {member && board?.me && (
+                  <p className="text-sm font-bold text-yellow-200">
+                    Score posted · #{board.me.rank} {board.season.label}
+                    {prevRank && prevRank !== board.me.rank ? ` · #${prevRank} → #${board.me.rank}` : ''}
+                    {board.signedIn && !board.above ? ' · You lead the season' : board.above ? ` · Next target: ${board.above.username || 'Player'}` : ''}
+                  </p>
                 )}
                 <button
                   onClick={onNewHand}
